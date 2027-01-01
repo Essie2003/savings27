@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 365-Day Savings Challenge (Ksh)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for month pill strip while keeping it scrollable */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Subtle pop animation when checking a day */
+        @keyframes popIn {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Main App Container -->
+    <div class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    2027 Challenge • Day 1 to 365
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                    365-Day Savings Calendar
+                </h1>
+                <p class="text-sm text-slate-500 mt-1">
+                    Save the day number in Kenyan Shillings (Ksh 1 on Jan 1 → Ksh 365 on Dec 31). Goal: <span class="font-semibold text-slate-700">Ksh 66,795</span>
+                </p>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="jumpTodayBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    Today (Jan 1)
+                </button>
+                <button id="resetAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 text-sm font-medium text-rose-600 shadow-sm hover:bg-rose-50 hover:border-rose-300 active:scale-[0.98] transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Reset All
+                </button>
+            </div>
+        </header>
+
+        <!-- Summary Dashboard -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 mb-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                <!-- Total Saved -->
+                <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Total Saved</p>
+                    <p id="statTotalSaved" class="text-2xl sm:text-3xl font-extrabold text-emerald-900 mt-1 tabular-nums">Ksh 0</p>
+                </div>
+
+                <!-- Remaining -->
+                <div class="bg-slate-50 border border-slate-200/70 rounded-2xl p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Remaining</p>
+                    <p id="statRemaining" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">Ksh 66,795</p>
+                </div>
+
+                <!-- Days Completed -->
+                <div class="bg-slate-50 border border-slate-200/70 rounded-2xl p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Days Done</p>
+                    <p id="statDaysDone" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">0 <span class="text-base font-medium text-slate-400">/ 365</span></p>
+                </div>
+
+                <!-- Current Streak -->
+                <div class="bg-amber-50/70 border border-amber-100 rounded-2xl p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Current Streak</p>
+                    <p id="statStreak" class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1 tabular-nums">0 <span class="text-base font-medium text-amber-700/70">days</span></p>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div>
+                <div class="flex items-center justify-between text-xs sm:text-sm font-medium mb-2">
+                    <span class="text-slate-600">Yearly Progress</span>
+                    <span id="statPercent" class="font-bold text-emerald-700 tabular-nums">0.0%</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Calendar Card -->
+        <main class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+
+            <!-- Month Navigation Header -->
+            <div class="p-4 sm:p-6 border-b border-slate-100">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <button id="prevMonthBtn" type="button" aria-label="Previous Month" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+
+                    <div class="text-center">
+                        <h2 id="currentMonthTitle" class="text-xl sm:text-2xl font-bold text-slate-900">January 2027</h2>
+                        <p id="currentMonthRange" class="text-xs sm:text-sm text-slate-500 font-medium">Days 1 – 31 • Ksh 1 to Ksh 31</p>
+                    </div>
+
+                    <button id="nextMonthBtn" type="button" aria-label="Next Month" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Scrollable Month Tabs -->
+                <div id="monthTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Tabs rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Month Summary Strip & Bulk Toggle -->
+            <div class="bg-slate-50/70 px-4 sm:px-6 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs sm:text-sm">
+                    <div>
+                        <span class="text-slate-500">Month Target:</span>
+                        <span id="monthTarget" class="font-bold text-slate-800 ml-1 tabular-nums">Ksh 496</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500">Saved This Month:</span>
+                        <span id="monthSaved" class="font-bold text-emerald-700 ml-1 tabular-nums">Ksh 0</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500">Checked:</span>
+                        <span id="monthChecked" class="font-bold text-slate-800 ml-1 tabular-nums">0 / 31</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="checkMonthBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm cursor-pointer">
+                        Check Whole Month
+                    </button>
+                    <button id="uncheckMonthBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold hover:bg-slate-100 active:scale-[0.98] transition cursor-pointer">
+                        Uncheck Month
+                    </button>
+                </div>
+            </div>
+
+            <!-- Weekday Headers & Calendar Grid -->
+            <div class="p-3 sm:p-6">
+                <!-- Mon–Sun Headers -->
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5 mb-2 text-center">
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Mon</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Tue</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Wed</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Thu</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Fri</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Sat</div>
+                    <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 py-1">Sun</div>
+                </div>
+
+                <!-- Day Tiles Container -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Note -->
+        <footer class="mt-6 text-center text-xs text-slate-400">
+            Progress is automatically saved in your browser. Click any day to mark it as saved.
+        </footer>
+    </div>
+
+    <!-- Custom Confirmation Modal (replaces confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-sm w-full p-6 animate-pop">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Reset all progress?</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-6">
+                This will uncheck all 365 days and reset your total saved back to <strong class="text-slate-700">Ksh 0</strong>. This action cannot be undone.
+            </p>
+            <div class="flex items-center gap-3">
+                <button id="cancelResetBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirmResetBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition shadow-sm cursor-pointer">
+                    Yes, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Constants for 2027 (non-leap year)
+            const YEAR = 2027;
+            const TOTAL_DAYS = 365;
+            const TOTAL_GOAL = (TOTAL_DAYS * (TOTAL_DAYS + 1)) / 2; // 66,795
+            const TODAY_DAY_OF_YEAR = 1; // Friday, January 1, 2027
+            const STORAGE_KEY = 'savings_challenge_2027_checked_days_v1';
+
+            const MONTHS = [
+                { name: 'January', short: 'Jan', days: 31 },
+                { name: 'February', short: 'Feb', days: 28 },
+                { name: 'March', short: 'Mar', days: 31 },
+                { name: 'April', short: 'Apr', days: 30 },
+                { name: 'May', short: 'May', days: 31 },
+                { name: 'June', short: 'Jun', days: 30 },
+                { name: 'July', short: 'Jul', days: 31 },
+                { name: 'August', short: 'Aug', days: 31 },
+                { name: 'September', short: 'Sep', days: 30 },
+                { name: 'October', short: 'Oct', days: 31 },
+                { name: 'November', short: 'Nov', days: 30 },
+                { name: 'December', short: 'Dec', days: 31 }
+            ];
+
+            // Precompute starting day-of-year and target total for each month
+            let cumulative = 1;
+            MONTHS.forEach((m, index) => {
+                m.index = index;
+                m.startDay = cumulative;
+                m.endDay = cumulative + m.days - 1;
+                // Arithmetic sum of startDay..endDay
+                m.targetTotal = (m.days * (m.startDay + m.endDay)) / 2;
+                // JS getDay(): 0=Sun, 1=Mon... convert to Mon=0..Sun=6
+                const jsDay = new Date(YEAR, index, 1).getDay();
+                m.startOffset = (jsDay + 6) % 7;
+                cumulative += m.days;
+            });
+
+            // App State
+            let currentMonthIndex = 0; // Starts at January 2027
+            let checkedDays = loadSavedDays();
+
+            // DOM Elements
+            const els = {
+                statTotalSaved: document.getElementById('statTotalSaved'),
+                statRemaining: document.getElementById('statRemaining'),
+                statDaysDone: document.getElementById('statDaysDone'),
+                statStreak: document.getElementById('statStreak'),
+                statPercent: document.getElementById('statPercent'),
+                progressBar: document.getElementById('progressBar'),
+                prevMonthBtn: document.getElementById('prevMonthBtn'),
+                nextMonthBtn: document.getElementById('nextMonthBtn'),
+                currentMonthTitle: document.getElementById('currentMonthTitle'),
+                currentMonthRange: document.getElementById('currentMonthRange'),
+                monthTabs: document.getElementById('monthTabs'),
+                monthTarget: document.getElementById('monthTarget'),
+                monthSaved: document.getElementById('monthSaved'),
+                monthChecked: document.getElementById('monthChecked'),
+                checkMonthBtn: document.getElementById('checkMonthBtn'),
+                uncheckMonthBtn: document.getElementById('uncheckMonthBtn'),
+                calendarGrid: document.getElementById('calendarGrid'),
+                jumpTodayBtn: document.getElementById('jumpTodayBtn'),
+                resetAllBtn: document.getElementById('resetAllBtn'),
+                confirmModal: document.getElementById('confirmModal'),
+                cancelResetBtn: document.getElementById('cancelResetBtn'),
+                confirmResetBtn: document.getElementById('confirmResetBtn')
+            };
+
+            // Helpers
+            function formatKsh(amount) {
+                return 'Ksh ' + amount.toLocaleString('en-KE');
+            }
+
+            function loadSavedDays() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return new Set();
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        return new Set(parsed.filter(d => Number.isInteger(d) && d >= 1 && d <= TOTAL_DAYS));
+                    }
+                    return new Set();
+                } catch (e) {
+                    console.error('Could not load saved days:', e);
+                    return new Set();
+                }
+            }
+
+            function saveDays() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(checkedDays)));
+                } catch (e) {
+                    console.error('Could not save days:', e);
+                }
+            }
+
+            function calculateStreak() {
+                // Calculate longest current consecutive streak ending at the highest checked day
+                // or consecutive days starting from Day 1 if Day 1 is checked
+                if (checkedDays.size === 0) return 0;
+
+                // If today (Day 1) is checked, count consecutive forward from Day 1
+                // Otherwise count the most recent consecutive run of checked days
+                if (checkedDays.has(TODAY_DAY_OF_YEAR)) {
+                    let forward = 0;
+                    for (let d = TODAY_DAY_OF_YEAR; d <= TOTAL_DAYS; d++) {
+                        if (checkedDays.has(d)) forward++;
+                        else break;
+                    }
+                    return forward;
+                }
+
+                const maxDay = Math.max(...checkedDays);
+                let streak = 0;
+                for (let d = maxDay; d >= 1; d--) {
+                    if (checkedDays.has(d)) streak++;
+                    else break;
+                }
+                return streak;
+            }
+
+            // Render Dashboard Stats
+            function renderStats() {
+                let totalSaved = 0;
+                checkedDays.forEach(d => {
+                    totalSaved += d;
+                });
+
+                const remaining = TOTAL_GOAL - totalSaved;
+                const count = checkedDays.size;
+                const percent = (totalSaved / TOTAL_GOAL) * 100;
+                const streak = calculateStreak();
+
+                els.statTotalSaved.textContent = formatKsh(totalSaved);
+                els.statRemaining.textContent = formatKsh(remaining);
+                els.statDaysDone.innerHTML = `${count} <span class="text-base font-medium text-slate-400">/ ${TOTAL_DAYS}</span>`;
+                els.statStreak.innerHTML = `${streak} <span class="text-base font-medium text-amber-700/70">${streak === 1 ? 'day' : 'days'}</span>`;
+                els.statPercent.textContent = percent.toFixed(1) + '%';
+                els.progressBar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+            }
+
+            // Render Month Tabs
+            function renderMonthTabs() {
+                els.monthTabs.innerHTML = '';
+                MONTHS.forEach((m, index) => {
+                    const isActive = index === currentMonthIndex;
+                    // Count how many days checked in this month for subtle completion dot
+                    let monthDoneCount = 0;
+                    for (let d = m.startDay; d <= m.endDay; d++) {
+                        if (checkedDays.has(d)) monthDoneCount++;
+                    }
+                    const isComplete = monthDoneCount === m.days;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = [
+                        'relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer',
+                        isActive
+                            ? 'bg-slate-900 text-white shadow-sm'
+                            : isComplete
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
+                    ].join(' ');
+
+                    btn.innerHTML = `<span>${m.short}</span>${isComplete ? `<span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-emerald-500'}"></span>` : ''}`;
+                    btn.addEventListener('click', () => {
+                        currentMonthIndex = index;
+                        renderAll();
+                    });
+                    els.monthTabs.appendChild(btn);
+                });
+            }
+
+            // Render Calendar Grid for Current Month
+            function renderCalendar() {
+                const m = MONTHS[currentMonthIndex];
+
+                // Header info
+                els.currentMonthTitle.textContent = `${m.name} ${YEAR}`;
+                els.currentMonthRange.textContent = `Days ${m.startDay} – ${m.endDay} • Ksh ${m.startDay} to Ksh ${m.endDay}`;
+                els.prevMonthBtn.disabled = currentMonthIndex === 0;
+                els.nextMonthBtn.disabled = currentMonthIndex === 11;
+
+                // Month stats
+                let savedThisMonth = 0;
+                let checkedThisMonth = 0;
+                for (let d = m.startDay; d <= m.endDay; d++) {
+                    if (checkedDays.has(d)) {
+                        savedThisMonth += d;
+                        checkedThisMonth++;
+                    }
+                }
+                els.monthTarget.textContent = formatKsh(m.targetTotal);
+                els.monthSaved.textContent = formatKsh(savedThisMonth);
+                els.monthChecked.textContent = `${checkedThisMonth} / ${m.days}`;
+
+                // Clear & build grid
+                els.calendarGrid.innerHTML = '';
+
+                // Empty leading cells for Mon-Sun alignment
+                for (let i = 0; i < m.startOffset; i++) {
+                    const empty = document.createElement('div');
+                    empty.className = 'aspect-square sm:aspect-auto sm:h-24 rounded-2xl bg-slate-50/40';
+                    els.calendarGrid.appendChild(empty);
+                }
+
+                // Day cells
+                for (let dateNum = 1; dateNum <= m.days; dateNum++) {
+                    const dayOfYear = m.startDay + dateNum - 1;
+                    const isChecked = checkedDays.has(dayOfYear);
+                    const isToday = dayOfYear === TODAY_DAY_OF_YEAR;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
+                    btn.setAttribute('aria-label', `${m.name} ${dateNum}, 2027. Day ${dayOfYear}. Ksh ${dayOfYear}. ${isChecked ? 'Saved' : 'Not saved'}`);
+
+                    btn.className = [
+                        'group relative flex flex-col justify-between p-2 sm:p-3 rounded-2xl border text-left transition-all duration-150 cursor-pointer select-none min-h-[72px] sm:min-h-[96px]',
+                        isChecked
+                            ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm hover:bg-emerald-600'
+                            : isToday
+                                ? 'bg-white border-2 border-emerald-500 text-slate-900 shadow-sm hover:bg-emerald-50/40'
+                                : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/30 active:scale-[0.97]'
+                    ].join(' ');
+
+                    btn.innerHTML = `
+                        <div class="flex items-start justify-between w-full">
+                            <span class="text-sm sm:text-base font-bold leading-none ${isChecked ? 'text-white' : 'text-slate-900'}">
+                                ${dateNum}
+                            </span>
+                            ${isChecked
+                                ? `<span class="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center">
+                                     <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                     </svg>
+                                   </span>`
+                                : isToday
+                                    ? `<span class="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wide">Today</span>`
+                                    : `<span class="w-5 h-5 rounded-full border border-slate-200 group-hover:border-emerald-400 transition"></span>`
+                            }
+                        </div>
+                        <div class="mt-auto pt-2">
+                            <span class="block text-[11px] sm:text-xs font-bold leading-tight tabular-nums ${isChecked ? 'text-emerald-50' : 'text-emerald-700'}">
+                                Ksh ${dayOfYear}
+                            </span>
+                        </div>
+                    `;
+
+                    btn.addEventListener('click', () => {
+                        if (checkedDays.has(dayOfYear)) {
+                            checkedDays.delete(dayOfYear);
+                        } else {
+                            checkedDays.add(dayOfYear);
+                        }
+                        saveDays();
+                        renderAll();
+                    });
+
+                    els.calendarGrid.appendChild(btn);
+                }
+            }
+
+            function renderAll() {
+                renderStats();
+                renderMonthTabs();
+                renderCalendar();
+            }
+
+            // Event Listeners
+            els.prevMonthBtn.addEventListener('click', () => {
+                if (currentMonthIndex > 0) {
+                    currentMonthIndex--;
+                    renderAll();
+                }
+            });
+
+            els.nextMonthBtn.addEventListener('click', () => {
+                if (currentMonthIndex < 11) {
+                    currentMonthIndex++;
+                    renderAll();
+                }
+            });
+
+            els.checkMonthBtn.addEventListener('click', () => {
+                const m = MONTHS[currentMonthIndex];
+                for (let d = m.startDay; d <= m.endDay; d++) {
+                    checkedDays.add(d);
+                }
+                saveDays();
+                renderAll();
+            });
+
+            els.uncheckMonthBtn.addEventListener('click', () => {
+                const m = MONTHS[currentMonthIndex];
+                for (let d = m.startDay; d <= m.endDay; d++) {
+                    checkedDays.delete(d);
+                }
+                saveDays();
+                renderAll();
+            });
+
+            els.jumpTodayBtn.addEventListener('click', () => {
+                currentMonthIndex = 0; // January 2027
+                renderAll();
+            });
+
+            // Custom Reset Modal Handlers
+            function openModal() {
+                els.confirmModal.classList.remove('hidden');
+                els.confirmModal.classList.add('flex');
+            }
+
+            function closeModal() {
+                els.confirmModal.classList.add('hidden');
+                els.confirmModal.classList.remove('flex');
+            }
+
+            els.resetAllBtn.addEventListener('click', openModal);
+            els.cancelResetBtn.addEventListener('click', closeModal);
+            els.confirmModal.addEventListener('click', (e) => {
+                if (e.target === els.confirmModal) closeModal();
+            });
+            els.confirmResetBtn.addEventListener('click', () => {
+                checkedDays.clear();
+                saveDays();
+                closeModal();
+                renderAll();
+            });
+
+            // Initial Render
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
